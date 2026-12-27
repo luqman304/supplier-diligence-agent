@@ -102,7 +102,7 @@ async def main(limit: int | None) -> None:
                                     state["evidence"]) if changed else final
             memo = Memo.model_validate(state["memo"])
             texts = [c.text for c in memo.claims()]
-            print(f"  {state['company'][:30]:30} {memo.recommendation:23} {share(final):.2f} {latency:.0f}s", flush=True)
+            print(f"  {state['company'][:28]:28} {memo.recommendation} {share(final):.2f} {latency:.0f}s", flush=True)
             return {
                 "request": case["request"], "company": state["company"], "siren": state["siren"],
                 "insolvency_notices": state["evidence"][f"BODACC-{state['siren']}"]["data"]["insolvency_notice_count"],
