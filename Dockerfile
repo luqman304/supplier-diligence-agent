@@ -3,7 +3,7 @@ WORKDIR /app
 COPY pyproject.toml ./
 COPY src ./src
 RUN pip install --no-cache-dir -e . && useradd --create-home app && mkdir -p data && chown -R app /app
-COPY evals/results.json* ./evals/
+COPY evals ./evals
 USER app
 ENV PYTHONUNBUFFERED=1
 EXPOSE 8000

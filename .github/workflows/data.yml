@@ -16,8 +16,6 @@ jobs:
         with: { python-version: "3.11", cache: pip }
       - run: pip install -e .
       - run: diligence-build-data
-      - name: Refuse to publish a suspiciously small extract
-        run: python -c "import duckdb; n = duckdb.sql(\"select count(*) from 'data/contracts.parquet'\").fetchone()[0]; print(n); assert n > 500000"
       - run: |
           gh release view data-latest || gh release create data-latest --title "Contracts extract" --notes "Rebuilt weekly from data.gouv.fr (Licence Ouverte 2.0)."
           gh release upload data-latest data/contracts.parquet --clobber

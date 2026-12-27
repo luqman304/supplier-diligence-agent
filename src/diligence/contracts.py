@@ -45,6 +45,9 @@ copy (
 """
 
 
+MIN_ROWS = 500_000  # a smaller extract means the source or the schema changed
+
+
 def source_url() -> str:
     with urllib.request.urlopen(DATASET_API, timeout=30) as response:
         resources = json.load(response)["resources"]
@@ -129,6 +132,9 @@ def main() -> None:
     logging.basicConfig(level=logging.INFO)
     target = get_settings().contracts_path
     rows = build(target)
+    if rows < MIN_ROWS:
+        target.unlink()
+        raise SystemExit(f"Only {rows:,} contracts were extracted, expected at least {MIN_ROWS:,}. Nothing kept.")
     print(f"{rows:,} contracts written to {target} ({target.stat().st_size / 1e6:.1f} MB)")
 
 

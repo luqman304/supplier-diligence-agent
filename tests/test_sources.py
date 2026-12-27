@@ -5,7 +5,8 @@ import pytest
 import respx
 from conftest import SIREN
 
-from diligence import sources
+from diligence import contracts, sources
+from diligence.config import Settings
 from diligence.contracts import supplier_contracts
 
 
@@ -41,3 +42,11 @@ async def test_outage_is_an_error_not_an_empty_result():
     async with httpx.AsyncClient() as client:
         with pytest.raises(sources.SourceError):
             await sources.legal_notices(client, SIREN)
+
+
+def test_a_truncated_extract_is_never_kept(tmp_path, monkeypatch):
+    monkeypatch.setattr(contracts, "get_settings", lambda: Settings(_env_file=None, data_dir=tmp_path))
+    monkeypatch.setattr(contracts, "build", lambda target: target.write_bytes(b"x"))
+    with pytest.raises(SystemExit):
+        contracts.main()
+    assert not (tmp_path / "contracts.parquet").exists()
