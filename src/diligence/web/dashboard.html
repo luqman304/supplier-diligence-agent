@@ -1,0 +1,24 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Evaluation · Supplier diligence agent</title><link rel="stylesheet" href="/static/style.css"></head><body>
+<header><strong>Supplier diligence agent</strong><nav><a href="/">Check a company</a><a href="/dashboard" aria-current="page">Evaluation</a><a href="https://github.com/luqman304/supplier-diligence-agent">Code</a></nav></header>
+<main><h1>How well the agent works</h1><p class="lead" id="lead">Loading results.</p>
+<div class="kpis" id="kpis"></div><section class="panel" id="compare" hidden><h2>What the automatic checks change</h2><p class="small muted">Same runs, before and after revision. Intervals are 95% bootstrap over cases.</p><div class="scroll"><table id="cmp"></table></div></section>
+<div class="charts" id="charts"></div><section class="panel" id="cases" hidden><h2>Every evaluation case</h2><div class="scroll"><table id="tab"></table></div></section>
+<h2>Live traffic on this server</h2><p class="small muted">Counts reset when the server restarts.</p><div class="kpis" id="live"></div></main>
+<script>
+const $=s=>document.querySelector(s),el=(t,p={},...k)=>{const e=Object.assign(document.createElement(t),p);e.append(...k);return e};
+const pct=v=>v==null?'n/a':(100*v).toFixed(1)+'%',usd=v=>v==null?'n/a':'$'+v.toFixed(4),sec=v=>v==null?'n/a':v.toFixed(1)+' s';
+const kpi=(l,v,n='')=>el('div',{className:'kpi'},el('span',{className:'small muted',textContent:l}),el('b',{textContent:v}),el('span',{className:'small muted',textContent:n}));
+const table=(t,h,rows)=>t.replaceChildren(el('thead',{},el('tr',{},...h.map((x,i)=>el('th',{textContent:x,className:i?'n':''})))),el('tbody',{},...rows.map(r=>el('tr',{},...r.map((x,i)=>el('td',{textContent:x,className:i?'n':''}))))));
+function bars(title,rows,fmt){const W=460,L=150,B=16,G=6,H=rows.length*(B+G),max=Math.max(...rows.map(r=>r[1]))||1,NS='http://www.w3.org/2000/svg';
+ const s=document.createElementNS(NS,'svg');s.setAttribute('viewBox',`0 0 ${W} ${H}`);s.setAttribute('role','img');s.setAttribute('aria-label',title);
+ const add=(n,a,t)=>{const e=document.createElementNS(NS,n);for(const k in a)e.setAttribute(k,a[k]);if(t)e.textContent=t;s.append(e);return e};
+ rows.forEach(([n,v],i)=>{const y=i*(B+G),w=Math.max(2,(W-L-64)*v/max);add('text',{x:L-8,y:y+12,'text-anchor':'end'},n.length>21?n.slice(0,20)+'…':n);const b=add('rect',{x:L,y,width:w,height:B,rx:4,class:'bar',tabindex:0});const t=document.createElementNS(NS,'title');t.textContent=`${n}: ${fmt(v)}`;b.append(t);add('text',{x:L+w+6,y:y+12},fmt(v))});
+ return el('section',{className:'panel'},el('h2',{textContent:title}),s)}
+(async()=>{const r=await fetch('/api/evals');if(!r.ok){$('#lead').textContent='No evaluation has been published yet. Live traffic is below.'}else{const e=await r.json(),m=e.metrics,ci=k=>e.intervals[k]?`95% CI ${pct(e.intervals[k][0])} to ${pct(e.intervals[k][1])}`:'';
+ $('#lead').textContent=`${e.cases.length} memos on real companies plus ${e.scope.length} requests that test scope and prompt injection. Run on ${e.date} with ${e.agent_model}, judged by ${e.judge_model}, tracked in MLflow.`;
+ $('#kpis').append(kpi('Faithfulness',pct(m.faithfulness_final),ci('faithfulness_final')),kpi('Relevance',pct(m.relevance),ci('relevance')),kpi('Guardrail compliance',pct(m.guardrail_final),'memos with no open issue'),kpi('Scope decisions',pct(m.scope_accuracy),`${e.scope.length} requests`),kpi('Median latency',sec(m.p50_latency_s),`slowest ${sec(m.max_latency_s)}`),kpi('Mean cost',usd(m.mean_cost_usd),'per memo'));
+ $('#compare').hidden=$('#cases').hidden=false;table($('#cmp'),['Metric','First draft','Final memo'],[['Faithfulness (LLM judge, per claim)',pct(m.faithfulness_first),pct(m.faithfulness_final)],['Memos passing every code check',pct(m.guardrail_first),pct(m.guardrail_final)]]);
+ const by=k=>e.cases.map(c=>[c.company,c[k]]).sort((a,b)=>b[1]-a[1]);$('#charts').append(bars('Latency per memo',by('latency_s'),sec),bars('Cost per memo',by('cost_usd'),usd));
+ table($('#tab'),['Company','Recommendation','Claims','Faithful','Relevance','Revisions','Latency','Cost'],e.cases.map(c=>[c.company,c.recommendation.replaceAll('_',' '),c.claims,pct(c.faithfulness_final),pct(c.relevance),c.revisions,sec(c.latency_s),usd(c.cost_usd)]))}
+ const l=await(await fetch('/api/metrics')).json();$('#live').append(kpi('Finished runs',l.runs),kpi('Clean after checks',pct(l.final_clean)),kpi('Median latency',sec(l.p50_latency_s)),kpi('Mean cost',usd(l.mean_cost_usd)),kpi('Spent today',usd(l.spent_today_usd),'capped daily'))})();
+</script></body></html>

@@ -1,0 +1,9 @@
+.venv
+.git
+.env
+data
+mlruns
+mlflow.db
+tests
+**/__pycache__
+**/*.egg-info

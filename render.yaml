@@ -1,0 +1,12 @@
+services:
+  - type: web
+    name: supplier-diligence-agent
+    runtime: docker
+    plan: free
+    region: frankfurt
+    healthCheckPath: /healthz
+    envVars:
+      - key: ANTHROPIC_API_KEY
+        sync: false
+      - key: DAILY_BUDGET_USD
+        value: "1.0"

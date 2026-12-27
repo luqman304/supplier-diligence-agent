@@ -1,0 +1,35 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Supplier diligence agent</title><meta name="description" content="Drafts sourced due-diligence memos on French companies from official open data."><link rel="stylesheet" href="/static/style.css"></head><body>
+<header><strong>Supplier diligence agent</strong><nav><a href="/" aria-current="page">Check a company</a><a href="/dashboard">Evaluation</a><a href="https://github.com/luqman304/supplier-diligence-agent">Code</a></nav></header>
+<main><h1>Check a French supplier before you sign</h1>
+<p class="lead">The agent reads the company registry, the legal gazette, public contracts and the web, then drafts a memo. Every statement links to its source, and nothing is final until you approve it.</p>
+<section class="panel"><form id="form"><label for="q" class="small muted" style="flex-basis:100%">Company name or SIREN, in English or French</label>
+<input id="q" type="text" maxlength="500" required placeholder="Is Idverde a reliable supplier?"><button id="go">Check</button></form>
+<div class="row" id="examples"><button class="quiet" type="button">Is Idverde a reliable supplier?</button><button class="quiet" type="button">Vérifie Artelia avant un contrat d'ingénierie</button></div></section>
+<div id="out" aria-live="polite"></div></main>
+<script>
+const $=s=>document.querySelector(s),out=$('#out');let timer,current;
+const el=(t,p={},...k)=>{const e=Object.assign(document.createElement(t),p);e.append(...k);return e};
+const post=(u,b)=>fetch(u,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(b)});
+const fail=m=>out.replaceChildren(el('section',{className:'panel'},el('span',{className:'badge bad',textContent:'Could not run'}),el('p',{textContent:m})));
+const REC={proceed:['good','Proceed'],proceed_with_conditions:['warn','Proceed with conditions'],escalate:['bad','Escalate to a person']};
+const STATUS={running:'Working',awaiting_company:'Choose the company',awaiting_approval:'Draft, waiting for your decision',approved:'Approved by reviewer',rejected:'Rejected by reviewer',refused:'Not something I can check',failed:'Stopped'};
+document.querySelectorAll('#examples button').forEach(b=>b.onclick=()=>{$('#q').value=b.textContent;$('#q').focus()});
+$('#form').onsubmit=async e=>{e.preventDefault();$('#go').disabled=true;clearTimeout(timer);
+ try{const r=await post('/api/runs',{request:$('#q').value}),j=await r.json();if(!r.ok)throw Error(typeof j.detail==='string'?j.detail:'Check your request and try again.');current=j.id;history.replaceState(null,'','?run='+j.id);poll()}catch(x){fail(x.message);$('#go').disabled=false}};
+async function poll(){try{const r=await fetch('/api/runs/'+current);if(!r.ok)throw Error('This run no longer exists on the server.');const run=await r.json();render(run);if(run.status==='running')timer=setTimeout(poll,900);else $('#go').disabled=false}catch(x){fail(x.message);$('#go').disabled=false}}
+const act=async(path,b)=>{const r=await post(`/api/runs/${current}/${path}`,b);if(r.ok)poll();else fail((await r.json()).detail)};
+function render(run){const p=run.payload,nodes=[],src=Object.fromEntries((p.evidence||[]).map(e=>[e.evidence_id,e]));
+ const cite=id=>{const u=src[id]?.url,ok=/^https?:/.test(u||'');return el(ok?'a':'span',{className:'cite',textContent:'['+id+']',...(ok?{href:u,target:'_blank',rel:'noopener',title:src[id].source}:{})})};
+ const claim=c=>[c.text,...c.evidence_ids.map(cite)];
+ const top=el('section',{className:'panel'},el('h2',{textContent:p.company?`${p.company} · ${p.siren}`:STATUS[run.status]}),el('p',{className:'muted small',textContent:`${STATUS[run.status]}${p.note?'. '+p.note:''}`}));
+ if(run.status==='awaiting_company')top.append(...p.candidates.map(c=>el('div',{className:'row'},el('button',{className:'quiet',textContent:`${c.name} · ${c.siren}`,onclick:()=>act('company',{siren:c.siren})}),el('span',{className:'small muted',textContent:`${c.city||''}, ${c.active?'active':'closed'}`}))));
+ if(p.memo&&run.status!=='running'){const [k,t]=REC[p.memo.recommendation];top.append(el('span',{className:'badge '+k,textContent:t}),el('p',{},...claim(p.memo.rationale)));
+  p.memo.sections.forEach(s=>top.append(el('h3',{textContent:s.title}),el('ul',{className:'claims'},...s.claims.map(c=>el('li',{},...claim(c))))));
+  if(p.memo.open_questions.length)top.append(el('h3',{textContent:'Open questions'}),el('ul',{className:'claims'},...p.memo.open_questions.map(q=>el('li',{textContent:q}))))}
+ if(run.status==='awaiting_approval')top.append(el('div',{className:'row'},el('button',{textContent:'Approve memo',onclick:()=>act('review',{approved:true})}),el('button',{className:'quiet',textContent:'Reject',onclick:()=>act('review',{approved:false})})));
+ nodes.push(top);
+ const t=el('section',{className:'panel'},el('h2',{textContent:'What the agent did'}),el('p',{className:'small muted',textContent:`${run.tool_calls??0} tool calls, ${run.latency_s.toFixed(1)} s, $${run.cost_usd.toFixed(4)}. First draft: ${run.first_pass_issues??'no'} issue(s) found by automatic checks, ${run.revisions??0} revision(s).`}),el('ol',{className:'trace'},...(p.trace||[]).map(e=>el('li',{},el('span',{className:'muted',textContent:e.node}),el('span',{textContent:e.detail})))));
+ nodes.push(t);out.replaceChildren(...nodes)}
+const q=new URLSearchParams(location.search).get('run');if(q){current=q;poll()}
+</script></body></html>
