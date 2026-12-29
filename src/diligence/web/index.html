@@ -23,8 +23,8 @@ const act=async(path,b)=>{const r=await post(`/api/runs/${current}/${path}`,b);i
 function render(run){const p=run.payload,nodes=[],src=Object.fromEntries((p.evidence||[]).map(e=>[e.evidence_id,e]));
  const cite=id=>{const u=src[id]?.url,ok=/^https?:/.test(u||'');return el(ok?'a':'span',{className:'cite',textContent:'['+id+']',...(ok?{href:u,target:'_blank',rel:'noopener',title:src[id].source}:{})})};
  const claim=c=>[c.text,...c.evidence_ids.map(cite)];
- const top=el('section',{className:'panel'},el('h2',{textContent:p.company?`${p.company} · ${p.siren}`:STATUS[run.status]}),el('p',{className:'muted small',textContent:`${STATUS[run.status]}${p.note?'. '+p.note:''}`}));
- if(run.status==='awaiting_company')top.append(...p.candidates.map(c=>el('div',{className:'row'},el('button',{className:'quiet',textContent:`${c.name} · ${c.siren}`,onclick:()=>act('company',{siren:c.siren})}),el('span',{className:'small muted',textContent:`${c.city||''}, ${c.active?'active':'closed'}`}))));
+ const top=el('section',{className:'panel'},el('h2',{textContent:p.company?`${p.company} · ${p.siren}`:STATUS[run.status]}),el('p',{className:'muted small',textContent:p.company?`${STATUS[run.status]}${p.note?'. '+p.note:''}`:p.note||''}));
+ if(run.status==='awaiting_company')top.append(...p.candidates.map(c=>el('div',{className:'row'},el('button',{className:'quiet',textContent:`${c.name} · ${c.siren}`,onclick:()=>act('company',{siren:c.siren})}),el('span',{className:'small muted',textContent:[c.city,c.active?'active':'closed'].filter(Boolean).join(', ')}))));
  if(p.memo&&run.status!=='running'){const [k,t]=REC[p.memo.recommendation];top.append(el('span',{className:'badge '+k,textContent:t}),el('p',{},...claim(p.memo.rationale)));
   p.memo.sections.forEach(s=>top.append(el('h3',{textContent:s.title}),el('ul',{className:'claims'},...s.claims.map(c=>el('li',{},...claim(c))))));
   if(p.memo.open_questions.length)top.append(el('h3',{textContent:'Open questions'}),el('ul',{className:'claims'},...p.memo.open_questions.map(q=>el('li',{textContent:q}))))}

@@ -16,7 +16,7 @@ input[type=text]{flex:1 1 280px;min-width:0;font:inherit;padding:11px 13px;borde
 button{font:inherit;font-weight:600;padding:10px 18px;border-radius:8px;border:1px solid var(--accent);background:var(--accent);color:var(--accent-ink);cursor:pointer}
 button.quiet{background:transparent;color:var(--accent);font-weight:500}button:disabled{opacity:.5;cursor:default}
 :focus-visible{outline:3px solid var(--series);outline-offset:2px}
-.row{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}.muted{color:var(--muted)}.small{font-size:14px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:12px}.muted{color:var(--muted)}.small{font-size:14px}
 .badge{display:inline-block;padding:3px 10px;border-radius:6px;font-weight:600;font-size:14px}
 .good{color:var(--good);background:var(--good-bg)}.warn{color:var(--warn);background:var(--warn-bg)}.bad{color:var(--bad);background:var(--bad-bg)}
 ul.claims{padding-left:20px;margin:4px 0}ul.claims li{margin:5px 0}

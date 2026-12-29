@@ -4,6 +4,14 @@ A LangGraph agent that checks a French company before you sign with it. It reads
 tools, drafts a due-diligence memo in English or French, and waits for a person to approve it. Code, not the model,
 decides whether each statement is backed by its source.
 
+**Live:** https://supplier-diligence-agent.onrender.com (free hosting: the first visit can take a minute)
+
+![A finished memo on the live site, waiting for a decision](docs/live.jpg)
+
+The live server has no model key yet, so [fixed rules](src/diligence/rules.py) understand the question and write the memo
+from the same live sources, through the same graph and checks. News search is off in that mode. With a key, a language model
+does both jobs.
+
 `LangGraph` · `MCP` · `FastAPI` · `MLflow` · `DuckDB` · `Anthropic API` · `Docker` · `GitHub Actions`
 
 ## How it works
@@ -60,7 +68,7 @@ Results appear here and on `/dashboard` once a full run is published.
 
 ```bash
 python -m venv .venv && .venv/bin/pip install -e '.[eval,dev]'
-cp .env.example .env          # add your ANTHROPIC_API_KEY
+cp .env.example .env          # optional: ANTHROPIC_API_KEY for the language model
 .venv/bin/uvicorn --factory diligence.api:create_app
 ```
 
