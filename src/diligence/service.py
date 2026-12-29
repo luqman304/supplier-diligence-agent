@@ -15,6 +15,7 @@ from langgraph.types import Command
 
 from .config import Settings
 from .graph import build_graph, cost_usd, make_model
+from .rules import WRITER, RuleWriter
 from .store import RunStore
 
 log = logging.getLogger(__name__)
@@ -38,6 +39,7 @@ class AgentService:
         self._slots = asyncio.Semaphore(settings.max_concurrent_runs)
         self._tasks: set[asyncio.Task] = set()
         self.graph = None
+        self.writer = settings.agent_model if settings.anthropic_api_key else WRITER
         self.tool_names: list[str] = []
 
     async def start(self, model: object = None) -> None:
@@ -48,7 +50,9 @@ class AgentService:
         saver = await self._stack.enter_async_context(
             AsyncSqliteSaver.from_conn_string(str(self.settings.checkpoint_db))
         )
-        self.graph = build_graph(model or make_model(self.settings), tools, self.settings, saver)
+        if model is None:
+            model = make_model(self.settings) if self.settings.anthropic_api_key else RuleWriter()
+        self.graph = build_graph(model, tools, self.settings, saver)
 
     async def stop(self) -> None:
         for task in self._tasks:
@@ -105,6 +109,7 @@ class AgentService:
             revisions=state.get("revisions"),
             tool_calls=sum(isinstance(m, ToolMessage) for m in state.get("messages", [])),
             payload={
+                "writer": self.writer,
                 "company": state.get("company"), "siren": state.get("siren"), "memo": state.get("memo"),
                 "evidence": list(state.get("evidence", {}).values()), "issues": issues or [],
                 "first_issues": state.get("first_issues", []), "trace": state.get("trace", []),

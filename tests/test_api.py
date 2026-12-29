@@ -63,7 +63,14 @@ def test_unknown_run_and_bad_input(client):
     assert client.post("/api/runs", json={"request": ""}).status_code == 422
 
 
-def test_without_a_key_the_server_starts_and_says_so(settings, contracts_file):
+def test_without_a_key_the_rules_write_a_checked_memo(settings, contracts_file, make_tools, monkeypatch):
+    async def load(_):
+        return make_tools()[0]
+
+    monkeypatch.setattr(service, "load_mcp_tools", load)
     with TestClient(create_app(settings)) as c:
-        assert c.get("/healthz").json()["agent_ready"] is False
-        assert c.post("/api/runs", json={"request": "Check Capgemini"}).status_code == 503
+        assert c.get("/healthz").json()["writer"] == "rules"
+        run_id = c.post("/api/runs", json={"request": "Is Capgemini a reliable supplier?"}).json()["id"]
+        run = wait(c, run_id, "awaiting_approval")
+        assert run["first_pass_issues"] == run["final_issues"] == run["cost_usd"] == 0
+        assert run["payload"]["writer"] == "rules" and run["payload"]["memo"]["sections"]

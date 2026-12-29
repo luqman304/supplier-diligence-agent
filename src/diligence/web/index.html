@@ -2,7 +2,8 @@
 <title>Supplier diligence agent</title><meta name="description" content="Drafts sourced due-diligence memos on French companies from official open data."><link rel="stylesheet" href="/static/style.css"></head><body>
 <header><strong>Supplier diligence agent</strong><nav><a href="/" aria-current="page">Check a company</a><a href="/dashboard">Evaluation</a><a href="https://github.com/luqman304/supplier-diligence-agent">Code</a></nav></header>
 <main><h1>Check a French supplier before you sign</h1>
-<p class="lead">The agent reads the company registry, the legal gazette, public contracts and the web, then drafts a memo. Every statement links to its source, and nothing is final until you approve it.</p>
+<p class="lead">The agent reads the company registry, the legal gazette and public contracts live, then drafts a memo. Every statement links to its source, and nothing is final until you approve it.</p>
+<p class="small muted" id="writer"></p>
 <section class="panel"><form id="form"><label for="q" class="small muted" style="flex-basis:100%">Company name or SIREN, in English or French</label>
 <input id="q" type="text" maxlength="500" required placeholder="Is Idverde a reliable supplier?"><button id="go">Check</button></form>
 <div class="row" id="examples"><button class="quiet" type="button">Is Idverde a reliable supplier?</button><button class="quiet" type="button">Vérifie Artelia avant un contrat d'ingénierie</button></div></section>
@@ -31,5 +32,6 @@ function render(run){const p=run.payload,nodes=[],src=Object.fromEntries((p.evid
  nodes.push(top);
  const t=el('section',{className:'panel'},el('h2',{textContent:'What the agent did'}),el('p',{className:'small muted',textContent:`${run.tool_calls??0} tool calls, ${run.latency_s.toFixed(1)} s, $${run.cost_usd.toFixed(4)}. First draft: ${run.first_pass_issues??'no'} issue(s) found by automatic checks, ${run.revisions??0} revision(s).`}),el('ol',{className:'trace'},...(p.trace||[]).map(e=>el('li',{},el('span',{className:'muted',textContent:e.node}),el('span',{textContent:e.detail})))));
  nodes.push(t);out.replaceChildren(...nodes)}
+fetch('/healthz').then(r=>r.json()).then(h=>{$('#writer').textContent=h.writer==='rules'?'This server writes the memo with fixed rules, without a language model. News search is off.':`Memos are written by ${h.writer} and checked by code.`});
 const q=new URLSearchParams(location.search).get('run');if(q){current=q;poll()}
 </script></body></html>

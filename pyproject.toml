@@ -28,3 +28,5 @@ testpaths = ["tests"]
 line-length = 120
 [tool.ruff.lint]
 select = ["E", "F", "I", "B", "UP"]
+[tool.ruff.lint.per-file-ignores]
+"src/diligence/rules.py" = ["E501"]  # English and French sentences side by side

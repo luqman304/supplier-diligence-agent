@@ -42,20 +42,12 @@ def create_app(settings: Settings | None = None, model: object = None) -> FastAP
         await asyncio.to_thread(contracts.ensure_local, settings.contracts_path, settings.contracts_url)
         app.state.store = RunStore(settings.runs_db)
         app.state.store.fail_interrupted()
-        app.state.agent = None
-        if model is not None or settings.anthropic_api_key:
-            app.state.agent = AgentService(settings, app.state.store)
-            await app.state.agent.start(model)
+        app.state.agent = AgentService(settings, app.state.store)
+        await app.state.agent.start(model)
         yield
-        if app.state.agent:
-            await app.state.agent.stop()
+        await app.state.agent.stop()
 
     app = FastAPI(title="Supplier diligence agent", version="1.0.0", lifespan=lifespan)
-
-    def agent() -> AgentService:
-        if app.state.agent is None:
-            raise HTTPException(503, "The agent is not configured on this server.")
-        return app.state.agent
 
     def waiting_run(run_id: str, status: str) -> dict:
         run = app.state.store.get(run_id)
@@ -67,12 +59,12 @@ def create_app(settings: Settings | None = None, model: object = None) -> FastAP
 
     @app.get("/healthz")
     async def healthz() -> dict:
-        ready = app.state.agent is not None
-        return {"status": "ok", "agent_ready": ready, "tools": app.state.agent.tool_names if ready else []}
+        service = app.state.agent
+        return {"status": "ok", "agent_ready": True, "writer": service.writer, "tools": service.tool_names}
 
     @app.post("/api/runs", status_code=202)
     async def create_run(body: RunRequest, request: Request) -> dict:
-        service, store = agent(), app.state.store
+        service, store = app.state.agent, app.state.store
         client = request.headers.get("cf-connecting-ip") or (request.client.host if request.client else "unknown")
         if store.recent_runs(client) >= settings.runs_per_ip_per_hour:
             raise HTTPException(429, "Hourly limit reached for your address. Try again later.")
@@ -92,13 +84,13 @@ def create_app(settings: Settings | None = None, model: object = None) -> FastAP
         run = waiting_run(run_id, "awaiting_company")
         if body.siren not in {c["siren"] for c in run["payload"]["candidates"] or []}:
             raise HTTPException(422, "Pick one of the listed companies.")
-        agent().resume(run_id, body.siren)
+        app.state.agent.resume(run_id, body.siren)
         return {"id": run_id}
 
     @app.post("/api/runs/{run_id}/review", status_code=202)
     async def review(run_id: str, body: Review) -> dict:
         waiting_run(run_id, "awaiting_approval")
-        agent().resume(run_id, body.model_dump())
+        app.state.agent.resume(run_id, body.model_dump())
         return {"id": run_id}
 
     @app.get("/api/metrics")
